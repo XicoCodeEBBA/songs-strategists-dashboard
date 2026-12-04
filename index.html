@@ -126,7 +126,7 @@ function render(){
   const lead=rows[0];
   const tiles=`<section class="tiles">
     <div class="tile hero"><div class="lbl">Profit share earned</div><div class="val">${usd(T.share)}</div><div class="foot">all strategists, ${M.partial?"so far this month":"for the month"}</div></div>
-    <div class="tile"><div class="lbl">Profit from your winners</div><div class="val ${T.profit<0?"neg":""}">${usdk(T.profit)}</div><div class="foot">${M.partial?"month to date":"whole month"}</div></div>
+    <div class="tile"><div class="lbl">Profit generated</div><div class="val ${T.profit<0?"neg":""}">${usdk(T.profit)}</div><div class="foot">${M.partial?"month to date":"whole month"}</div></div>
     <div class="tile"><div class="lbl">New winners</div><div class="val">${n0(T.winners)}</div><div class="foot">${n0(T.scalables)} scalables · ${n0(T.bangers)} bangers · ${usdk(T.spend)} Meta spend</div></div>
     <div class="tile"><div class="lbl">Leading strategist</div><div class="val">${esc(lead?lead.name:"–")}</div><div class="foot">${lead?usd(lead.profit)+" profit generated · "+usd(lead.share)+" profit share":""}</div></div>
   </section>`;
