@@ -4,6 +4,11 @@
     Cache-Control = "no-cache"
 
 [[headers]]
+  for = "/months/*"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
   for = "/*"
   [headers.values]
     X-Robots-Tag = "noindex"

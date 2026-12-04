@@ -124,10 +124,10 @@ const usd=v=>v==null||!isFinite(v)?"–":(Math.round(v)<0?"−":"")+"$"+Math.abs
 const usdk=v=>Math.abs(v)>=1e6?"$"+(v/1e6).toFixed(2)+"M":Math.abs(v)>=1e4?"$"+Math.round(v/1000)+"k":usd(v);
 const n0=v=>v==null?"–":Math.round(v).toLocaleString("en-US");
 const fmtDay=d=>new Date(d+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
-let sel=null, wf="all";
+let sel=null, wf="all"; const CACHE={};
 
 function render(){
-  const M=D.months.find(m=>m.month===sel)||D.months[0];
+  const M=CACHE[sel];
   const ms=document.getElementById("month"); ms.innerHTML=D.months.map(m=>`<option value="${esc(m.month)}"${m.month===M.month?" selected":""}>${esc(m.label)}${m.partial?" (to date)":""}</option>`).join(""); ms.value=M.month;
   document.getElementById("sub").innerHTML=`${esc(M.label)} · ${esc(M.period)} <span class="status ${M.partial?"live":"final"}" style="margin-left:8px">${M.partial?"Month to date":"Final"}</span>`;
   const rows=M.rows.slice().sort((a,b)=>b.profit-a.profit), T=M.totals;
@@ -156,13 +156,21 @@ function render(){
   const main=document.getElementById("main"); main.innerHTML=tiles+strip+table+wtable; main.classList.remove("fade"); void main.offsetWidth; main.classList.add("fade");
   document.getElementById("wf").onchange=e=>{wf=e.target.value; render();};
   document.getElementById("foot").innerHTML=`<span>Data through ${esc(fmtDay(M.asOf))}</span><span>Updated each morning with the previous day's results</span>`;
-  document.getElementById("month").onchange=e=>{sel=e.target.value; try{history.replaceState(null,"","#"+sel)}catch(err){} render();};
+  document.getElementById("month").onchange=e=>{show(e.target.value); try{history.replaceState(null,"","#"+e.target.value)}catch(err){}};
 }
+function loadMonth(m){
+  if(CACHE[m]) return Promise.resolve(CACHE[m]);
+  return fetch("months/"+m+".json",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(x=>{
+    x.winners=(x.w||[]).map(a=>({code:a[0],strategist:a[1],profit:a[2],share:Math.round(a[2]*5)/100,spend:a[3],purchases:a[4],lifetime:a[5],scalable:!!(a[6]&1),banger:!!(a[6]&2)}));
+    CACHE[m]=x; return x;});
+}
+function fail(){document.getElementById("main").innerHTML='<p style="color:var(--muted)">The numbers could not be loaded. Refresh the page to try again.</p>';}
+function show(m){ loadMonth(m).then(()=>{sel=m; render();}).catch(fail); }
 fetch("data.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{D=d;
-  try{const h=location.hash.slice(1); if(D.months.some(m=>m.month===h)) sel=h; else sel=D.months[0].month;}catch(e){sel=D.months[0].month;}
-  render();
-  addEventListener("hashchange",()=>{const h=location.hash.slice(1); if(D.months.some(m=>m.month===h)){sel=h;render();}});
-}).catch(e=>{document.getElementById("main").innerHTML='<p style="color:var(--muted)">The numbers could not be loaded. Refresh the page to try again.</p>';});
+  let h=""; try{h=location.hash.slice(1);}catch(e){}
+  show(D.months.some(m=>m.month===h)?h:D.months[0].month);
+  addEventListener("hashchange",()=>{const h=location.hash.slice(1); if(D.months.some(m=>m.month===h)) show(h);});
+}).catch(fail);
 </script>
 
 </body></html>
